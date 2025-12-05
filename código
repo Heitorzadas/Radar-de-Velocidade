@@ -1,0 +1,86 @@
+// DEFINIÇÕES DE PINOS
+#define pinLdrA  A0
+#define pinLdrB  A1
+
+// DEFINIÇÕES
+#define valA  800
+#define valB  900
+#define dist 20
+
+// DECLARAÇÃO DE VARIÁVEIS
+int estadoLdrA;
+int estadoLdrB;
+int estadoLdrAAnt;
+int estadoLdrBAnt;
+int estadoContagem;   //0=standby 1=contandoA 2=contandoB 3=Fim contagem
+
+unsigned long tempoA;
+unsigned long tempoB;
+
+void setup() {
+  Serial.begin(9600);
+
+  pinMode(pinLdrA, INPUT);
+  pinMode(pinLdrB, INPUT);
+
+  estadoLdrAAnt = analogRead(pinLdrA);
+  estadoLdrBAnt = analogRead(pinLdrB);
+  estadoContagem  = 0;
+
+  Serial.println("Fim do setup.");
+}
+
+void loop() {
+  estadoLdrA = analogRead(pinLdrA);
+  estadoLdrB = analogRead(pinLdrB);
+  
+  if (estadoContagem == 2) { 
+     if (estadoLdrA <= valA && estadoLdrAAnt > valA) {
+       tempoB = millis();
+       estadoContagem = 3;
+       delay(tempoB - tempoA);  //aguarda para filtrar o efeito bouncing
+     }
+  }
+
+  if (estadoContagem == 1) { 
+     if (estadoLdrB <= valB && estadoLdrBAnt > valB) {
+       tempoB = millis();
+       estadoContagem = 3;
+       delay(tempoB - tempoA);  //aguarda para filtrar o efeito bouncing
+     }
+  }
+  
+  if (estadoContagem == 0) {
+     if (estadoLdrA <= valA && estadoLdrAAnt > valA) {
+       tempoA = millis();
+       estadoContagem = 1;
+     }
+
+     if (estadoLdrB <= valB && estadoLdrBAnt > valB) {
+       tempoA = millis();
+       estadoContagem = 2;
+     }
+  }
+
+  if (estadoContagem == 3){
+    Serial.print("Tempo: ");
+    Serial.print(tempoB - tempoA);
+    Serial.print(" ms.   ");
+    Serial.print( dist / ((float(tempoB) - float(tempoA))/1000));
+    Serial.println(" C/s. ");
+    
+    tempoA = 0;
+    tempoB = 0;
+    estadoContagem = 0;
+  }
+
+  //Serial.print("1: ");
+  //Serial.print(estadoLdrA);
+  //Serial.print("  2: ");
+  //Serial.println(estadoLdrB);
+
+  //Serial.println(estadoContagem);
+
+  estadoLdrAAnt = estadoLdrA;
+  estadoLdrBAnt = estadoLdrB;
+}
